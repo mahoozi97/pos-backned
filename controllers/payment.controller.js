@@ -1,7 +1,6 @@
 const axios = require("axios");
 const config = require("../config/config");
 const createHttpError = require("http-errors");
-const validator = require("validator");
 const Payment = require("../models/Payment");
 const Order = require("../models/Order");
 const Table = require("../models/Table");
@@ -9,88 +8,7 @@ const mongoose = require("mongoose");
 
 const createOrder = async (req, res, next) => {
   try {
-    const { amount, firstName, phoneNo, orderData, existingOrderId } = req.body;
-    console.log("Create Order Body: ", req.body);
-
-    if (!amount || !firstName || !orderData) {
-      const error = createHttpError(400, "Incomplete order details!");
-      return next(error);
-    }
-
-    if (phoneNo && !validator.isMobilePhone(phoneNo, "ar-BH")) {
-      const error = createHttpError(400, "Please enter a valid mobile number!");
-      return next(error);
-    }
-
-    if (typeof amount !== "number" || isNaN(amount) || amount <= 0) {
-      const error = createHttpError(400, "Please enter a valid amount!");
-      return next(error);
-    }
-
-    let foundTable = null;
-
-    if (orderData.table) {
-      foundTable = await Table.findOne({
-        _id: orderData.table,
-        status: { $in: ["Available", "Pending"] },
-      }).populate({
-        path: "currentOrder",
-        select: "customerDetails",
-      });
-
-      if (!foundTable) {
-        const error = createHttpError(404, "Table not found or booked");
-        return next(error);
-      }
-
-      if (
-        foundTable.status === "Pending" &&
-        foundTable.currentOrder?.customerDetails?.name !== firstName
-      ) {
-        const error = createHttpError(
-          400,
-          "This Table is pending to other customer!",
-        );
-        return next(error);
-      }
-
-      foundTable.status = "Pending";
-      await foundTable.save();
-    }
-
-    let newOrder;
-    if (existingOrderId || foundTable.currentOrder) {
-      const orderId = existingOrderId || foundTable.currentOrder;
-      newOrder = await Order.findByIdAndUpdate(
-        orderId,
-        {
-          customerDetails: orderData.customerDetails,
-          orderStatus: orderData.orderStatus,
-          paymentStatus: orderData.paymentStatus,
-          bills: orderData.bills,
-          items: orderData.items,
-        },
-        { returnDocument: "after" },
-      );
-      if (!newOrder) {
-        const error = createHttpError(404, "Order not found for retry");
-        return next(error);
-      }
-    } else {
-      newOrder = await Order.create({
-        customerDetails: orderData.customerDetails,
-        orderStatus: orderData.orderStatus,
-        paymentStatus: orderData.paymentStatus,
-        bills: orderData.bills,
-        items: orderData.items,
-        table: orderData.table || undefined,
-      });
-    }
-
-    if (foundTable) {
-      foundTable.currentOrder = newOrder._id;
-      await foundTable.save();
-    }
+    const { amount, name, phoneNo, orderId, tableId } = req.metadata;
 
     const response = await axios.post(
       "https://api.tap.company/v2/charges",
@@ -99,12 +17,12 @@ const createOrder = async (req, res, next) => {
         currency: "BHD",
         save_card: false,
         customer: {
-          first_name: firstName,
+          first_name: name,
           phone: { country_code: "973", number: phoneNo },
         },
         metadata: {
-          orderId: newOrder._id.toString(),
-          tableId: foundTable ? foundTable._id.toString() : "Takeaway",
+          orderId: orderId,
+          tableId: tableId,
         },
         source: {
           // payment methods
