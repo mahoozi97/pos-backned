@@ -23,9 +23,9 @@ const verifyToken = async (req, res, next) => {
 
     req.user = user;
     next();
-  } catch (err) {
-    const error = createHttpError(401, "Invalid token!");
-    next(error);
+  } catch (error) {
+    const err = createHttpError(401, "Invalid token!");
+    next(err);
   }
 };
 

@@ -7,6 +7,7 @@ const tableSchema = new mongoose.Schema(
     status: {
       type: String,
       default: "Available",
+      enum: ["Available", "Pending", "Booked"],
     },
     currentOrder: { type: mongoose.Schema.Types.ObjectId, ref: "Order" },
   },

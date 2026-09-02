@@ -12,6 +12,7 @@ const cookieParser = require("cookie-parser");
 const authRoutes = require("./routes/auth.route");
 const orderRoutes = require("./routes/order.route");
 const tableRoutes = require("./routes/table.route");
+const paymentRoutes = require("./routes/payment.route");
 
 const app = express();
 app.use(helmet());
@@ -26,6 +27,7 @@ app.use(cors({ credentials: true, origin: ["http://localhost:5173"] }));
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/tables", tableRoutes);
+app.use("/api/payment", paymentRoutes);
 
 app.get("/", (req, res) => {
   res.send(`${mongoose.connection.name.toUpperCase()} Server is Running`);
