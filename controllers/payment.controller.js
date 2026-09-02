@@ -9,6 +9,7 @@ const mongoose = require("mongoose");
 const createOrder = async (req, res, next) => {
   try {
     const { amount, name, phoneNo, orderId, tableId } = req.metadata;
+    console.log(req.metadata);
 
     const response = await axios.post(
       "https://api.tap.company/v2/charges",
@@ -132,14 +133,8 @@ const verifyOrder = async (req, res, next) => {
         orderId: charge.reference?.order,
       });
     } else {
-      if (charge.metadata.tableId && charge.metadata.tableId !== "Takeaway") {
-        const foundTable = await Table.findById(charge.metadata.tableId);
-        if (foundTable) {
-          foundTable.status = "Available";
-          foundTable.currentOrder = null;
-          await foundTable.save();
-        }
-      }
+      foundOrder.paymentStatus = "FAILED";
+      await foundOrder.save();
 
       // Payment failed, declined, or in processing
       res.status(400).json({
@@ -230,14 +225,6 @@ const tapWebhook = async (req, res, next) => {
       secureStatus === "CANCELLED"
     ) {
       foundOrder.paymentStatus = "FAILED";
-
-      // Release table reservation
-      if (mongoose.Types.ObjectId.isValid(foundOrder.table)) {
-        await Table.findByIdAndUpdate(foundOrder.table, {
-          status: "Available",
-          currentOrder: null,
-        });
-      }
     }
 
     await foundOrder.save();

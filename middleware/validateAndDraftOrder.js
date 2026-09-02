@@ -1,60 +1,24 @@
-const validator = require("validator");
 const Order = require("../models/Order");
-const Table = require("../models/Table");
+const mongoose = require("mongoose");
+const orderValidation = require("../services/orderValidation");
+const createHttpError = require("http-errors");
+const tableService = require("../services/tableService");
 
 const validateAndDraftOrder = async (req, res, next) => {
   try {
     const { amount, name, phoneNo, orderData, existingOrderId } = req.body;
-    console.log("Create Order Body: ", req.body);
+    console.log("validate & Draft Order: ", req.body);
 
-    if (!amount || !name || !orderData) {
-      const error = createHttpError(400, "Incomplete order details!");
-      return next(error);
-    }
-
-    if (phoneNo && !validator.isMobilePhone(phoneNo, "ar-BH")) {
-      const error = createHttpError(400, "Please enter a valid mobile number!");
-      return next(error);
-    }
-
-    if (typeof amount !== "number" || isNaN(amount) || amount <= 0) {
-      const error = createHttpError(400, "Please enter a valid amount!");
-      return next(error);
-    }
+    orderValidation(amount, name, phoneNo);
 
     let foundTable = null;
 
-    if (orderData.table) {
-      foundTable = await Table.findOne({
-        _id: orderData.table,
-        status: { $in: ["Available", "Pending"] },
-      }).populate({
-        path: "currentOrder",
-        select: "customerDetails",
-      });
-
-      if (!foundTable) {
-        const error = createHttpError(404, "Table not found or booked");
-        return next(error);
-      }
-
-      if (
-        foundTable.status === "Pending" &&
-        foundTable.currentOrder?.customerDetails?.name !== name
-      ) {
-        const error = createHttpError(
-          400,
-          "This Table is pending to other customer!",
-        );
-        return next(error);
-      }
-
-      foundTable.status = "Pending";
-      await foundTable.save();
+    if (mongoose.Types.ObjectId.isValid(orderData.table)) {
+      foundTable = await tableService(orderData.table, phoneNo);
     }
 
     let newOrder;
-    if (existingOrderId || foundTable.currentOrder) {
+    if (existingOrderId || foundTable?.currentOrder) {
       const orderId = existingOrderId || foundTable.currentOrder;
       newOrder = await Order.findByIdAndUpdate(
         orderId,
@@ -95,12 +59,18 @@ const validateAndDraftOrder = async (req, res, next) => {
       tableId: foundTable ? foundTable._id.toString() : "Takeaway",
     };
 
+    console.log(metadata);
     req.metadata = metadata;
     next();
   } catch (error) {
+    if (error.status) {
+      return next(error);
+    }
+
+    console.error("Draft Order System Error:", error);
     const err = createHttpError(
       500,
-      "Failed to prepare order details. Please try again.",
+      "An error occured, please try again later!",
     );
     next(err);
   }
