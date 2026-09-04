@@ -96,6 +96,7 @@ const verifyOrder = async (req, res, next) => {
         success: true,
         message: "Payment verified (already processed)",
         orderId: foundOrder._id,
+        data: foundOrder,
       });
     }
 
@@ -103,6 +104,9 @@ const verifyOrder = async (req, res, next) => {
     if (charge.status === "CAPTURED") {
       foundOrder.paymentStatus = "PAID";
       foundOrder.orderStatus = "In Progress";
+      foundOrder.paymentMethod = charge.source?.payment_method;
+      foundOrder.paymentData.tapPaymentId = charge.id;
+      foundOrder.paymentData.tapOrderId = charge.order?.id;
       await foundOrder.save();
       if (tableId) {
         await Table.findByIdAndUpdate(tableId, { status: "Booked" });
@@ -124,13 +128,14 @@ const verifyOrder = async (req, res, next) => {
             restaurantOrderId: foundOrder._id,
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       );
 
       res.status(200).json({
         success: true,
         message: "Payment Verified",
         orderId: charge.reference?.order,
+        data: foundOrder,
       });
     } else {
       foundOrder.paymentStatus = "FAILED";
@@ -195,6 +200,9 @@ const tapWebhook = async (req, res, next) => {
     if (secureStatus === "CAPTURED") {
       foundOrder.orderStatus = "In Progress";
       foundOrder.paymentStatus = "PAID";
+      foundOrder.paymentMethod = tapEvent.source?.payment_method;
+      foundOrder.paymentData.tapPaymentId = tapEvent.id;
+      foundOrder.paymentData.tapOrderId = tapEvent.order?.id;
 
       // If there is a table (Dine-in), update it here
       if (mongoose.Types.ObjectId.isValid(foundOrder.table)) {
@@ -217,7 +225,7 @@ const tapWebhook = async (req, res, next) => {
             restaurantOrderId: foundOrder._id,
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       );
     } else if (
       secureStatus === "DECLINED" ||
