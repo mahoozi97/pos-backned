@@ -4,18 +4,36 @@ const mongoose = require("mongoose");
 
 const addOrder = async (req, res, next) => {
   try {
-    const { customerDetails, orderStatus, bills, items } = req.body;
+    const {
+      customerDetails,
+      orderStatus,
+      paymentStatus,
+      bills,
+      items,
+      table,
+      paymentMethod,
+    } = req.body.orderData;
 
-    if (!customerDetails || !orderStatus || !bills || !items) {
-      const error = createHttpError(400, "All fields are required!");
+    if (
+      !customerDetails ||
+      !orderStatus ||
+      !bills ||
+      !items ||
+      !paymentStatus ||
+      !paymentMethod
+    ) {
+      const error = createHttpError(400, "All order data required!");
       return next(error);
     }
 
     const newOrder = await Order.create({
       customerDetails,
       orderStatus,
+      paymentStatus,
       bills,
       items,
+      table,
+      paymentMethod,
     });
 
     console.log("✅ Order created!", newOrder);
@@ -52,7 +70,15 @@ const getOrderById = async (req, res, next) => {
 
 const getOrders = async (req, res, next) => {
   try {
-    const orders = await Order.find();
+    const { status } = req.query;
+
+    let filter = {};
+
+    if (status) {
+      filter.status = status;
+    }
+
+    const orders = await Order.find(filter).populate("table");
 
     if (!orders) {
       const error = createHttpError(404, "Orders not found!");
@@ -69,7 +95,6 @@ const getOrders = async (req, res, next) => {
 const updateOrder = async (req, res, next) => {
   try {
     const { orderStatus } = req.body;
-
     const { orderId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(orderId)) {
@@ -80,7 +105,7 @@ const updateOrder = async (req, res, next) => {
     const updatedOrder = await Order.findByIdAndUpdate(
       orderId,
       { orderStatus },
-      { new: true },
+      { returnDocument: "after" },
     );
 
     if (!updatedOrder) {

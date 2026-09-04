@@ -26,6 +26,11 @@ const orderSchema = new mongoose.Schema(
     },
     items: [],
     table: { type: mongoose.Schema.Types.ObjectId, ref: "Table" },
+    paymentMethod: String,
+    paymentData: {
+      tapPaymentId: String,
+      tapOrderId: String,
+    },
   },
   { timestamps: true },
 );

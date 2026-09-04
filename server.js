@@ -33,5 +33,8 @@ app.get("/", (req, res) => {
   res.send(`${mongoose.connection.name.toUpperCase()} Server is Running`);
 });
 
+app.use((req, res, next) => {
+  res.status(404).send("Sorry can't find that!");
+});
 app.use(globalErrorHandler); // Global Error Handler
 startServer(app);
