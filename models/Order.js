@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { roundToThree } = require("../services/utils");
 
 const orderSchema = new mongoose.Schema(
   {
@@ -20,11 +21,23 @@ const orderSchema = new mongoose.Schema(
       default: Date.now(),
     },
     bills: {
-      total: { type: Number, required: true },
-      tax: { type: Number, required: true },
-      totalWithTax: { type: Number, required: true },
+      total: { type: Number, required: true, set: roundToThree },
+      tax: { type: Number, required: true, set: roundToThree },
+      totalWithTax: { type: Number, required: true, set: roundToThree },
     },
-    items: [],
+    items: [
+      {
+        _id: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Item", // This links the frontend _id back to your Product/Item collection
+          required: true,
+        },
+        name: { type: String, required: true },
+        pricePerQuantity: { type: Number, required: true },
+        quantity: { type: Number, required: true },
+        price: { type: Number, required: true }, // Total price for this line item
+      },
+    ],
     table: { type: mongoose.Schema.Types.ObjectId, ref: "Table" },
     paymentMethod: String,
     paymentData: {

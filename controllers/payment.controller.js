@@ -6,6 +6,20 @@ const Order = require("../models/Order");
 const Table = require("../models/Table");
 const mongoose = require("mongoose");
 
+const getPayments = async (req, res, next) => {
+  try {
+    const payments = await Payment.find();
+
+    if (!payments) {
+      const error = createHttpError(404, "Payments not found!");
+    }
+
+    res.status(200).json({ success: true, data: payments });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createOrder = async (req, res, next) => {
   try {
     const { amount, name, phoneNo, orderId, tableId } = req.metadata;
@@ -285,6 +299,12 @@ const chargeSavedCard = async (req, res, next) => {
   }
 };
 
-module.exports = { createOrder, verifyOrder, tapWebhook, chargeSavedCard };
+module.exports = {
+  createOrder,
+  verifyOrder,
+  tapWebhook,
+  chargeSavedCard,
+  getPayments,
+};
 
 // goSellSDK

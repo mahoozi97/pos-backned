@@ -1,41 +1,12 @@
 const createHttpError = require("http-errors");
 const Order = require("../models/Order");
 const mongoose = require("mongoose");
+const { roundToThree } = require("../services/utils");
+const { createOrderService } = require("../services/createOrderService");
 
 const addOrder = async (req, res, next) => {
   try {
-    const {
-      customerDetails,
-      orderStatus,
-      paymentStatus,
-      bills,
-      items,
-      table,
-      paymentMethod,
-    } = req.body.orderData;
-
-    if (
-      !customerDetails ||
-      !orderStatus ||
-      !bills ||
-      !items ||
-      !paymentStatus ||
-      !paymentMethod
-    ) {
-      const error = createHttpError(400, "All order data required!");
-      return next(error);
-    }
-
-    const newOrder = await Order.create({
-      customerDetails,
-      orderStatus,
-      paymentStatus,
-      bills,
-      items,
-      table,
-      paymentMethod,
-    });
-
+    const newOrder = await createOrderService(req.body.orderData);
     console.log("✅ Order created!", newOrder);
     res
       .status(201)
@@ -75,7 +46,7 @@ const getOrders = async (req, res, next) => {
     let filter = {};
 
     if (status) {
-      filter.status = status;
+      filter.orderStatus = status;
     }
 
     const orders = await Order.find(filter).populate("table");

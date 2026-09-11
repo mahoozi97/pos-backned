@@ -3,13 +3,14 @@ const mongoose = require("mongoose");
 const orderValidation = require("../services/orderValidation");
 const createHttpError = require("http-errors");
 const tableService = require("../services/tableService");
+const { createOrderService } = require("../services/createOrderService");
 
 const validateAndDraftOrder = async (req, res, next) => {
   try {
-    const { amount, name, phoneNo, orderData, existingOrderId } = req.body;
+    const { name, phoneNo, orderData, existingOrderId } = req.body;
     console.log("validate & Draft Order: ", req.body);
 
-    orderValidation(amount, name, phoneNo);
+    orderValidation(name, phoneNo);
 
     let foundTable = null;
 
@@ -20,30 +21,13 @@ const validateAndDraftOrder = async (req, res, next) => {
     let newOrder;
     if (existingOrderId || foundTable?.currentOrder) {
       const orderId = existingOrderId || foundTable.currentOrder;
-      newOrder = await Order.findByIdAndUpdate(
-        orderId,
-        {
-          customerDetails: orderData.customerDetails,
-          orderStatus: orderData.orderStatus,
-          paymentStatus: orderData.paymentStatus,
-          bills: orderData.bills,
-          items: orderData.items,
-        },
-        { returnDocument: "after" },
-      );
+      newOrder = await createOrderService(orderData, orderId);
       if (!newOrder) {
         const error = createHttpError(404, "Order not found for retry");
         return next(error);
       }
     } else {
-      newOrder = await Order.create({
-        customerDetails: orderData.customerDetails,
-        orderStatus: orderData.orderStatus,
-        paymentStatus: orderData.paymentStatus,
-        bills: orderData.bills,
-        items: orderData.items,
-        table: orderData.table || undefined,
-      });
+      newOrder = await createOrderService(orderData);
     }
 
     if (foundTable) {
@@ -52,7 +36,7 @@ const validateAndDraftOrder = async (req, res, next) => {
     }
 
     const metadata = {
-      amount,
+      amount: newOrder.bills.totalWithTax,
       name,
       phoneNo,
       orderId: newOrder._id.toString(),
