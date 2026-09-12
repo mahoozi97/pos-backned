@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { roundToThree } = require("../services/utils");
 
 const paymentSchema = new mongoose.Schema(
   {
@@ -8,7 +9,7 @@ const paymentSchema = new mongoose.Schema(
       unique: true,
     },
     orderId: String,
-    amount: Number,
+    amount: {type: Number, set: roundToThree},
     currency: String,
     status: String,
     method: String,

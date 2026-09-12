@@ -13,6 +13,8 @@ const authRoutes = require("./routes/auth.route");
 const orderRoutes = require("./routes/order.route");
 const tableRoutes = require("./routes/table.route");
 const paymentRoutes = require("./routes/payment.route");
+const categoryRoutes = require("./routes/category.route");
+const itemRouters = require("./routes/item.route");
 
 const app = express();
 app.use(helmet());
@@ -27,7 +29,9 @@ app.use(cors({ credentials: true, origin: ["http://localhost:5173"] }));
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/tables", tableRoutes);
-app.use("/api/payment", paymentRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/items", itemRouters);
 
 app.get("/", (req, res) => {
   res.send(`${mongoose.connection.name.toUpperCase()} Server is Running`);
