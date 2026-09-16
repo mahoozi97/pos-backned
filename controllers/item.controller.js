@@ -5,7 +5,7 @@ const addItem = async (req, res, next) => {
   try {
     const { name, price, categoryId } = req.body;
 
-    if ((!name, !price, !categoryId)) {
+    if (!name || !price || !categoryId) {
       const error = createHttpError(400, "All fields are required!");
       return next(error);
     }
@@ -83,7 +83,7 @@ const updateItem = async (req, res, next) => {
     const { itemId } = req.params;
     const { name, price, categoryId } = req.body;
 
-    if ((!name, !price, !categoryId)) {
+    if (!name || !price || !categoryId) {
       const error = createHttpError(400, "All fields are required!");
       return next(error);
     }
@@ -128,14 +128,22 @@ const deleteItem = async (req, res, next) => {
     const deletedItem = await Item.findByIdAndDelete(itemId);
 
     if (!deletedItem) {
-      const error = createHttpError(400, "Item not found!");
+      const error = createHttpError(404, "Item not found!");
       return next(error);
     }
 
-    res.status(200).json({success: true, message: "Item deleted!", data:deletedItem})
+    res
+      .status(200)
+      .json({ success: true, message: "Item deleted!", data: deletedItem });
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = { addItem, getItems, getItemsByCategory, updateItem, deleteItem };
+module.exports = {
+  addItem,
+  getItems,
+  getItemsByCategory,
+  updateItem,
+  deleteItem,
+};
