@@ -12,6 +12,7 @@ const getPayments = async (req, res, next) => {
 
     if (!payments) {
       const error = createHttpError(404, "Payments not found!");
+      return next(error);
     }
 
     res.status(200).json({ success: true, data: payments });
